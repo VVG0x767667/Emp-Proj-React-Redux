@@ -121,7 +121,7 @@ describe('addEmployee thunk (store integration)', () => {
     // Server always answers id 209 — client ids must differ.
     expect(s.addedItems[0]._localId).toBeTruthy()
     expect(s.addedItems[0]._localId).not.toBe(s.addedItems[1]._localId)
-    // Server payload is preserved untouched (including id 209).
+    // Server fields are preserved, with a client-only identity added.
     expect(s.addedItems[0]).toMatchObject({ id: 209, firstName: 'John' })
   })
 

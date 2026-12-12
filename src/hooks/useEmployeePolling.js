@@ -15,7 +15,7 @@
  * would restart at 1 while `lastAppliedSeq` persists in the store, and
  * returning to the page would discard every fresh response.
  */
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useDispatch } from 'react-redux'
 
 import { fetchEmployees } from '../features/employees/employeeThunks.js'
@@ -32,22 +32,33 @@ export function nextFetchSeq() {
 
 export function useEmployeePolling(intervalMs = POLL_INTERVAL_MS) {
   const dispatch = useDispatch()
+  const pendingRef = useRef(null)
+
+  const refresh = useCallback(() => {
+    // Keep the accepted request until it settles. A dispatch attempted
+    // during an active GET is condition-rejected immediately; replacing
+    // the task would make cleanup abort the wrong promise.
+    if (pendingRef.current) return pendingRef.current
+
+    const task = dispatch(fetchEmployees(nextFetchSeq()))
+    pendingRef.current = task
+    const clearIfCurrent = () => {
+      if (pendingRef.current === task) pendingRef.current = null
+    }
+    Promise.resolve(task).then(clearIfCurrent, clearIfCurrent)
+    return task
+  }, [dispatch])
 
   useEffect(() => {
-    let pending = null
-
-    const tick = () => {
-      pending = dispatch(fetchEmployees(nextFetchSeq()))
-    }
-
-    tick() // initial fetch on page load (§4)
-    const id = setInterval(tick, intervalMs) // exactly one interval
+    refresh() // initial fetch on page load (§4)
+    const id = setInterval(refresh, intervalMs) // exactly one interval
 
     return () => {
       clearInterval(id)
-      // Aborting only the last promise is sufficient: the thunk's
-      // condition guard guarantees at most one in-flight GET.
-      pending?.abort?.()
+      // Abort the active request (not a condition-rejected interval tick).
+      const activeTask = pendingRef.current
+      pendingRef.current = null
+      activeTask?.abort?.()
       // The abort rejection is async — without this synchronous reset,
       // a StrictMode remount (or fast navigate-away-and-back) would still
       // see status='loading' and the condition guard would skip the new
@@ -55,7 +66,10 @@ export function useEmployeePolling(intervalMs = POLL_INTERVAL_MS) {
       // ignores the stale abort rejection that follows (seq guard).
       dispatch(resetFetchStatus())
     }
-  }, [dispatch, intervalMs])
+  }, [dispatch, intervalMs, refresh])
+
+  // Retry uses the same task slot as polling so route cleanup can cancel it.
+  return refresh
 }
 
 export default useEmployeePolling

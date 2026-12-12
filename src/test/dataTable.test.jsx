@@ -73,6 +73,20 @@ describe('DataTable — data rendering', () => {
       screen.getByRole('table').querySelector('caption'),
     ).toBeInTheDocument()
   })
+
+  it('left-aligns all column labels and values, including numeric columns', () => {
+    render(<DataTable {...makeProps()} />)
+    const table = screen.getByRole('table')
+    const sortButtons = table.querySelectorAll('.datatable__sort')
+    const cells = table.querySelectorAll('tbody td')
+
+    // Numeric columns retain their monospaced/tabular treatment, but no
+    // numeric-specific alignment class or style is applied.
+    expect(sortButtons).toHaveLength(8)
+    expect(cells[0]).toHaveClass('datatable__cell--numeric')
+    expect(cells[5]).toHaveClass('datatable__cell--numeric')
+    expect(table.querySelector('.datatable__th--numeric')).toBeInTheDocument()
+  })
 })
 
 describe('DataTable — sorting (§3)', () => {

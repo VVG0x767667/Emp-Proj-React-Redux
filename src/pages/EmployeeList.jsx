@@ -15,9 +15,6 @@ import DataTable from '../components/DataTable/DataTable.jsx'
 import SearchBar from '../components/SearchBar/SearchBar.jsx'
 import StatCard from '../components/StatCard/StatCard.jsx'
 import {
-  fetchEmployees,
-} from '../features/employees/employeeThunks.js'
-import {
   clearFilters,
   selectDepartmentOptions,
   selectEmployeesError,
@@ -32,7 +29,7 @@ import {
   setSearch,
   setSort,
 } from '../features/employees/employeeSlice.js'
-import { nextFetchSeq, useEmployeePolling } from '../hooks/useEmployeePolling.js'
+import { useEmployeePolling } from '../hooks/useEmployeePolling.js'
 import { useNow } from '../hooks/useNow.js'
 import { formatClockTime, formatRelativeTime } from '../utils/format.js'
 
@@ -40,7 +37,7 @@ export default function EmployeeList() {
   const dispatch = useDispatch()
 
   // §4 — initial fetch + 60s polling, scoped to this page's lifetime.
-  useEmployeePolling()
+  const refreshEmployees = useEmployeePolling()
 
   const query = useSelector(selectQuery)
   const status = useSelector(selectEmployeesStatus)
@@ -53,9 +50,7 @@ export default function EmployeeList() {
   // 1s ticker so the "Last Sync" relative time stays fresh.
   const now = useNow()
 
-  const handleRetry = () => {
-    dispatch(fetchEmployees(nextFetchSeq()))
-  }
+  const handleRetry = () => refreshEmployees()
 
   return (
     <div className="page page--list">

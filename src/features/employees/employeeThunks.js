@@ -16,6 +16,15 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 
 import { addUser, fetchUsers } from '../../services/employeeService.js'
 
+/** Generate client identity before the fulfilled action reaches the reducer. */
+let localCounter = 0
+const createLocalId = () => {
+  localCounter += 1
+  const uuid =
+    globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)
+  return `local-${localCounter}-${uuid}`
+}
+
 export const fetchEmployees = createAsyncThunk(
   'employees/fetch',
   async (seq, { signal, rejectWithValue }) => {
@@ -43,7 +52,8 @@ export const addEmployee = createAsyncThunk(
   'employees/add',
   async (employee, { rejectWithValue }) => {
     try {
-      return await addUser(employee)
+      const created = await addUser(employee)
+      return { ...created, _localId: createLocalId() }
     } catch (error) {
       return rejectWithValue({
         message: error?.message ?? 'Failed to add employee.',

@@ -14,7 +14,10 @@ import employeeReducer, {
 } from '../features/employees/employeeSlice.js'
 import { createInitialQuery } from '../utils/queryEngine.js'
 import { DEPARTMENT_FALLBACK } from '../utils/constants.js'
-import { fetchEmployees } from '../features/employees/employeeThunks.js'
+import {
+  addEmployee,
+  fetchEmployees,
+} from '../features/employees/employeeThunks.js'
 
 /** Build a full root state with the employees slice overridden. */
 const stateWith = (employeesOverrides = {}) => ({
@@ -164,6 +167,23 @@ describe('employeeSlice — rejected-action contract (§2.4)', () => {
     })
     expect(replay.items).toEqual([{ id: 1 }])
     expect(replay.lastRefreshedAt).toBe(2)
+  })
+})
+
+describe('employeeSlice — fulfilled POST replay', () => {
+  it('uses the action payload id unchanged, keeping reducer output deterministic', () => {
+    const action = addEmployee.fulfilled(
+      { id: 209, _localId: 'local-fixed-id', firstName: 'John' },
+      'request-1',
+    )
+
+    const first = employeeReducer(undefined, action)
+    const replay = employeeReducer(undefined, action)
+
+    expect(first.addedItems).toEqual([
+      { id: 209, _localId: 'local-fixed-id', firstName: 'John' },
+    ])
+    expect(replay).toEqual(first)
   })
 })
 

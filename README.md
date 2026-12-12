@@ -44,7 +44,7 @@ validation, toasts, and a responsive layout down to phone widths.
 | State | **Redux Toolkit 2** (`createSlice`, `createAsyncThunk`) | Spec requirement — all API state flows through Redux |
 | Data fetching | **Axios** (instance + interceptors) | Spec requirement |
 | Routing | **React Router 7** | `/employees`, `/employees/add`, redirect for `/` |
-| Tests | **Vitest + React Testing Library + user-event** (jsdom) | 155 tests, TDD-hybrid |
+| Tests | **Vitest + React Testing Library + user-event** (jsdom) | 160 tests, TDD-hybrid |
 | Lint | ESLint (flat config, `eslint-plugin-react-hooks`) | Clean lint gate |
 | Styling | Plain CSS with design tokens (no UI library, per spec) | "The Ledger" design system |
 
@@ -62,7 +62,7 @@ npm run dev        # start dev server → http://localhost:5173
 | `npm run dev` | Start the Vite dev server |
 | `npm run build` | Production build to `dist/` |
 | `npm run preview` | Serve the production build locally |
-| `npm test` | Run the Vitest suite once (155 tests) |
+| `npm test` | Run the Vitest suite once (160 tests) |
 | `npm run test:watch` | Watch mode |
 | `npm run lint` | ESLint |
 
@@ -105,7 +105,7 @@ src/
 │   ├── queryEngine.js           # Pure search→filter→sort→paginate pipeline
 │   ├── validation.js            # Pure form validators
 │   └── format.js                # Display formatting helpers
-└── test/                        # 155 Vitest tests (utils, logic, components, pages)
+└── test/                        # 160 Vitest tests (utils, logic, components, pages)
 ```
 
 **Layering rule:** pages compose components; components never fetch; thunks
@@ -188,8 +188,10 @@ Selectors are memoized with `createSelector`; the derived view
 
 Spec §4: *auto-refresh the listing every 60 seconds.*
 
-`useEmployeePolling` (mounted once in `App.jsx`) runs a
+`useEmployeePolling` (mounted only by `EmployeeList.jsx`) runs a
 `setInterval(POLL_INTERVAL_MS = 60_000)` that dispatches `fetchEmployees()`.
+If a request is still in flight at the next tick, that tick is skipped; the
+hook retains the original abortable task until it settles or the page unmounts.
 Three correctness problems needed solving, and the tests pin each one:
 
 1. **Poll vs. manual refresh overlap.** A poll can fire while the user's own
@@ -206,7 +208,9 @@ Three correctness problems needed solving, and the tests pin each one:
    unmount; hook tests use fake timers to assert exact 60 s cadence and
    cleanup without real waiting.
 
-The UI never blocks on polling: refreshes happen in the background, the table
+The Retry button uses the same in-flight task handle as polling, so navigating
+away also cancels a manually retried GET. The UI never blocks on polling:
+refreshes happen in the background, the table
 keeps showing data, and the sync chip updates `lastRefreshedAt` only on
 success. A failed poll sets `error` and surfaces the error banner with a
 **Retry** action — it never blanks the table.
@@ -216,7 +220,7 @@ success. A failed poll sets `error` and surfaces the error banner with a
 Example — user types "emma" in search:
 
 1. `SearchBar` calls `useDebounce(value, 300)` → after 300 ms of quiet, the
-   page dispatches `setQuery({ search: 'emma' })`.
+   page dispatches `setSearch('emma')`.
 2. The slice updates `query` (page resets to 1) — no network call; the data
    is already local.
 3. Memoized selector runs `applyQuery(items + addedItems, query)`:
@@ -243,8 +247,9 @@ behavior. Highlights:
 - **D9 — `addedItems` + `_localId`.** DummyJSON answers every POST with
   `id: 209` and doesn't persist. Rather than faking persistence or losing the
   user's row, created records are kept in their own array, merged into the
-  view, and deduplicated. This is honest about the API's limits and survives
-  polls.
+  view, and deduplicated. The thunk generates `_localId` before dispatching
+  fulfilled, keeping the reducer deterministic. This is honest about the API's
+  limits and survives polls.
 - **D11 — Reset flow.** Clearing filters is instant; the destructive
   "Reset" (clears everything incl. page size) goes through a focus-trapped
   `ConfirmDialog`.
@@ -313,7 +318,7 @@ was deliberately chosen so each of those swaps is localized.
 
 ## Testing
 
-**155 tests, 15 suites** — Vitest + React Testing Library, run with
+**160 tests, 15 suites** — Vitest + React Testing Library, run with
 `npm test`. Coverage strategy (TDD-hybrid):
 
 - **Pure logic first** (`queryEngine`, `validation`, `format`, `constants`):

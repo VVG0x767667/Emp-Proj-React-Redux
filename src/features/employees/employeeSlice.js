@@ -16,15 +16,6 @@ import { DEPARTMENT_FALLBACK } from '../../utils/constants.js'
 import { applyQuery, createInitialQuery, resetQuery } from '../../utils/queryEngine.js'
 import { addEmployee, fetchEmployees } from './employeeThunks.js'
 
-/** Client-unique id for POST-created records (D9 — server id is always 209). */
-let localCounter = 0
-const createLocalId = () => {
-  localCounter += 1
-  const uuid =
-    globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)
-  return `local-${localCounter}-${uuid}`
-}
-
 const initialState = {
   items: [], // latest GET payload (users[])
   addedItems: [], // POST-created records, each with _localId (D9)
@@ -125,7 +116,7 @@ const employeeSlice = createSlice({
       })
       .addCase(addEmployee.fulfilled, (state, action) => {
         // D9: server id is meaningless (always 209) — key on _localId.
-        state.addedItems.push({ ...action.payload, _localId: createLocalId() })
+        state.addedItems.push(action.payload)
         state.postStatus = 'succeeded'
         state.postError = null
       })

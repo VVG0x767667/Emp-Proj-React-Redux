@@ -13,6 +13,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // --- mocks (declared before imports; vi.mock is hoisted) ----------------
 const mockDispatch = vi.fn()
 const mockAborts = []
+const mockTasks = []
+
+const createTask = (seq, { pending = false } = {}) => {
+  let resolveTask
+  const task = new Promise((resolve) => {
+    resolveTask = resolve
+  })
+  task.abort = vi.fn(() => {
+    mockAborts.push(seq)
+    resolveTask({ meta: { aborted: true } })
+  })
+  task.complete = () => resolveTask({ meta: { aborted: false } })
+  mockTasks.push(task)
+  if (!pending) task.complete()
+  return task
+}
 
 vi.mock('react-redux', () => ({
   useDispatch: () => mockDispatch,
@@ -40,9 +56,14 @@ beforeEach(() => {
   vi.useFakeTimers()
   mockDispatch.mockClear()
   // The hook calls pending?.abort?.() on the dispatched thunk — dispatch
-  // must hand the action (our abortable stand-in) back to the caller.
-  mockDispatch.mockImplementation((action) => action)
+  // must hand an abortable, awaitable task back to the caller.
+  mockDispatch.mockImplementation((action) =>
+    typeof action?.__seq === 'number'
+      ? createTask(action.__seq)
+      : action,
+  )
   mockAborts.length = 0
+  mockTasks.length = 0
   fetchEmployees.mockClear()
 })
 
@@ -60,30 +81,37 @@ describe('useEmployeePolling', () => {
     expect(typeof action.__seq).toBe('number')
   })
 
-  it('ticks exactly once per interval — no duplicate calls', () => {
-    renderHook(() => useEmployeePolling(INTERVAL))
+  it('ticks exactly once per interval after the previous request settles', async () => {
+    const { unmount } = renderHook(() => useEmployeePolling(INTERVAL))
+    await Promise.resolve()
 
     // Mid-interval: nothing extra.
-    vi.advanceTimersByTime(INTERVAL - 1)
+    await vi.advanceTimersByTimeAsync(INTERVAL - 1)
     expect(mockDispatch).toHaveBeenCalledTimes(1)
 
-    vi.advanceTimersByTime(1) // crossing the 60s boundary → tick 1
+    await vi.advanceTimersByTimeAsync(1) // crossing the 60s boundary → tick 1
     expect(mockDispatch).toHaveBeenCalledTimes(2)
 
-    vi.advanceTimersByTime(INTERVAL * 2) // → ticks 2 and 3
+    await vi.advanceTimersByTimeAsync(INTERVAL * 2) // → ticks 2 and 3
     expect(mockDispatch).toHaveBeenCalledTimes(4)
+    unmount()
   })
 
-  it('clears the interval, aborts the in-flight request, and resets status on unmount', () => {
+  it('clears the interval, aborts the active request, and resets status on unmount', async () => {
+    mockDispatch.mockImplementation((action) =>
+      typeof action?.__seq === 'number'
+        ? createTask(action.__seq, { pending: true })
+        : action,
+    )
     const { unmount } = renderHook(() => useEmployeePolling(INTERVAL))
-    vi.advanceTimersByTime(INTERVAL) // one tick landed
+    await vi.advanceTimersByTimeAsync(INTERVAL * 3)
     const callsBeforeUnmount = mockDispatch.mock.calls.length
 
     unmount()
 
-    // The last dispatched (in-flight) request was aborted.
-    expect(mockAborts.length).toBeGreaterThanOrEqual(1)
-    expect(mockAborts[mockAborts.length - 1]).toBe(dispatchedSeqs().at(-1))
+    // Slow requests survive interval ticks; cleanup must abort the accepted
+    // request, not a later condition-rejected tick.
+    expect(mockAborts).toEqual([dispatchedSeqs()[0]])
 
     // Exactly one extra dispatch during cleanup: the synchronous
     // resetFetchStatus (the StrictMode deadlock fix).
@@ -116,16 +144,36 @@ describe('useEmployeePolling', () => {
     expect(mockAborts[0]).toBe(fetches[0])
   })
 
-  it('never overlaps two intervals while a request is pending', () => {
+  it('keeps the active request handle across later interval ticks', async () => {
+    mockDispatch.mockImplementation((action) =>
+      typeof action?.__seq === 'number'
+        ? createTask(action.__seq, { pending: true })
+        : action,
+    )
     renderHook(() => useEmployeePolling(INTERVAL))
 
-    // Simulate a slow first request still in flight across several ticks:
-    // the hook itself must keep dispatching exactly one call per tick —
-    // duplicate prevention is the thunk's condition guard's job, and the
-    // hook must not create extra timers.
-    vi.advanceTimersByTime(INTERVAL * 3)
-    expect(mockDispatch).toHaveBeenCalledTimes(4) // initial + 3 ticks
-    expect(fetchEmployees).toHaveBeenCalledTimes(4)
+    // Simulate a GET taking longer than the 60s interval. Poll ticks are
+    // skipped while it is active, and cleanup can still abort that task.
+    await vi.advanceTimersByTimeAsync(INTERVAL * 3)
+    expect(mockDispatch).toHaveBeenCalledTimes(1)
+    expect(fetchEmployees).toHaveBeenCalledTimes(1)
+    expect(mockTasks).toHaveLength(1)
+  })
+
+  it('shares the active task with manual Retry so cleanup can abort it', () => {
+    mockDispatch.mockImplementation((action) =>
+      typeof action?.__seq === 'number'
+        ? createTask(action.__seq, { pending: true })
+        : action,
+    )
+    const { result, unmount } = renderHook(() => useEmployeePolling(INTERVAL))
+
+    const activeTask = result.current()
+    expect(result.current()).toBe(activeTask)
+    expect(fetchEmployees).toHaveBeenCalledOnce()
+
+    unmount()
+    expect(mockAborts).toEqual([dispatchedSeqs()[0]])
   })
 
   it('continues the seq counter across remounts (module-level)', () => {
