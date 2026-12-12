@@ -1,0 +1,31 @@
+/* ==========================================================================
+   The Ledger — design tokens (plan §2.1, D14)
+   Single source of truth for color, type, and geometry.
+   ========================================================================== */
+
+:root {
+  /* Surfaces */
+  --paper: #f6f3ec; /* warm paper background */
+  --paper-2: #efeae0; /* card / alt surface */
+  --card: #fcfaf6; /* lifted card surface (tables, inputs, toasts) */
+
+  /* Ink */
+  --ink: #191713; /* primary text + left rail */
+  --ink-2: #4a453c; /* secondary text (AA on paper) */
+  --line: #dcd5c6; /* hairline rules */
+
+  /* Accents */
+  --accent: #d63a1f; /* vermilion — active nav, sort, live dot, primary CTA */
+  --accent-text: #cc3519; /* vermilion for TEXT on light surfaces (AA 4.5+:
+                             --accent as small text measured 4.23–4.49:1) */
+  --accent-2: #1f5c45; /* ledger green — success states */
+  --danger: #b3261e; /* errors / destructive */
+
+  /* Type */
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Archivo', 'Helvetica Neue', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Geometry */
+  --radius: 4px; /* print-crisp, not SaaS-round */
+}

@@ -1,0 +1,458 @@
+/* ==========================================================================
+   The Ledger — application shell, pages, and form styles (plan §2.1).
+   Ink rail + paper content, hairline rules, 4px radii, mono micro-labels.
+   ========================================================================== */
+
+/* --- shell grid ---------------------------------------------------------- */
+
+.app-shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+/* --- left rail ----------------------------------------------------------- */
+
+.app-rail {
+  display: flex;
+  flex-direction: column;
+  padding: 26px 18px;
+  background: var(--ink);
+  color: var(--paper);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+}
+
+.app-rail__brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 8px 22px;
+  border-bottom: 1px solid rgba(246, 243, 236, 0.16);
+}
+
+.app-rail__wordmark {
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--paper);
+}
+
+.app-rail__subtitle {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b8b0a0;
+}
+
+.app-rail__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 26px;
+}
+
+.app-rail__link {
+  display: block;
+  padding: 9px 12px;
+  border-left: 3px solid transparent;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: #cfc8ba;
+  text-decoration: none;
+  transition:
+    color 0.15s ease-out,
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out;
+}
+
+.app-rail__link:hover {
+  color: var(--paper);
+  background: rgba(246, 243, 236, 0.07);
+}
+
+.app-rail__link.is-active {
+  color: #fff;
+  background: rgba(214, 58, 31, 0.16);
+  border-left-color: var(--accent);
+}
+
+.app-rail__foot {
+  margin-top: auto;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: #8f8779;
+}
+
+/* --- main column + topbar -------------------------------------------------- */
+
+.app-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.app-topbar__title {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.app-content {
+  padding: 24px 28px 64px;
+}
+
+/* --- sync chip ------------------------------------------------------------- */
+
+.sync-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  background: var(--card, #fcfaf6);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.sync-chip__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: sync-pulse 2s ease-in-out infinite;
+}
+
+.sync-chip--pending .sync-chip__dot {
+  background: var(--ink-2);
+}
+
+@keyframes sync-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(214, 58, 31, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(214, 58, 31, 0);
+  }
+}
+
+/* --- buttons ---------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.btn--ghost {
+  background: none;
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+
+.btn--ghost:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #b93118;
+  border-color: #b93118;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* --- listing page ------------------------------------------------------------ */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.list-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+/* --- add-employee form --------------------------------------------------------- */
+
+.form-card {
+  max-width: 720px;
+  margin: 8px auto 0;
+  padding: 28px;
+  background: var(--card, #fcfaf6);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--ink);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgba(25, 23, 19, 0.06);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 22px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.form-field--wide {
+  grid-column: 1 / -1;
+}
+
+.form-field label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.form-field input,
+.form-field select {
+  padding: 9px 12px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition:
+    border-color 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+.form-field input:focus,
+.form-field select:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(214, 58, 31, 0.14);
+}
+
+.form-field input[aria-invalid='true'],
+.form-field select[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.form-field__error {
+  font-size: 12.5px;
+  color: var(--danger);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* --- entrance motion (staggered reveal, P7) --------------------------------
+   One orchestrated page-load moment: stats cascade, then toolbar, then the
+   table card. Fill-mode `both` keeps elements hidden until their beat, so
+   the reveal reads as a sequence, not a flicker. The global
+   prefers-reduced-motion rule flattens these to instant. */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stats-grid > *,
+.list-toolbar,
+.datatable,
+.form-card {
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stats-grid > *:nth-child(1) {
+  animation-delay: 0.04s;
+}
+
+.stats-grid > *:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.stats-grid > *:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+.stats-grid > *:nth-child(4) {
+  animation-delay: 0.22s;
+}
+
+.list-toolbar {
+  animation-delay: 0.26s;
+}
+
+.datatable {
+  animation-delay: 0.32s;
+}
+
+/* --- responsive (breakpoints per plan §2.1: 1280 / 1100 / 768 / 480) ----- */
+
+@media (max-width: 1280px) {
+  .app-content {
+    padding: 22px 22px 56px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  /* Rail collapses into a top bar. */
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .app-rail {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 20px;
+    padding: 12px 20px;
+  }
+
+  .app-rail__brand {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+    padding: 0;
+    border-bottom: none;
+  }
+
+  .app-rail__wordmark {
+    font-size: 21px;
+  }
+
+  .app-rail__nav {
+    flex-direction: row;
+    margin-top: 0;
+    margin-left: auto;
+  }
+
+  .app-rail__link {
+    border-left: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 6px 10px;
+  }
+
+  .app-rail__link.is-active {
+    border-left-color: transparent;
+    border-bottom-color: var(--accent);
+  }
+
+  .app-rail__foot {
+    display: none;
+  }
+
+  .app-content {
+    padding: 20px 18px 56px;
+  }
+
+  .app-topbar {
+    padding: 14px 18px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-card {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .app-topbar {
+    padding: 12px 14px;
+  }
+
+  .app-topbar__title {
+    font-size: 20px;
+  }
+
+  .sync-chip {
+    padding: 5px 9px;
+    font-size: 10.5px;
+  }
+}
+
+/* --- reduced motion ------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+  .sync-chip__dot {
+    animation: none;
+  }
+}
